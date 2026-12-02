@@ -96,7 +96,7 @@ jobs:
           path: ${{ runner.temp }}/notes
       - name: Put the release notes in place
         run: cp "$RUNNER_TEMP/notes/release-notes.md" "$RUNNER_TEMP/release-notes.md"
-      - uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           syft-version: v1.57.0
       - name: Put the signing key in place
