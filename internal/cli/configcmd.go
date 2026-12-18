@@ -31,13 +31,13 @@ contexts:
     # A personal access token (AWX: Users > your user > Tokens; AAP: Access
     # Management > Users > your user > Tokens). Read scope is enough for looking.
     api_token: %[3]s
-    # What this context may do. readonly: look, and show changes as dry runs.
+    # What this context may do. readonly: look only; a change is refused (--dry-run shows what it would do).
     # operator: also launch, relaunch, cancel, sync, approve. write: everything.
     # This guards against accidents; the token's own rights are the real limit:
     # see awxctl auth status.
     permissions: %[4]s
 
-    # mode: dry-run            # dry-run (default): a change needs --apply. apply: it needs none.
+    # mode: dry-run            # dry-run: changes are only previewed (--apply runs one). Unset or apply: changes run (--dry-run previews one).
     # allowed_templates:       # the only templates that may be launched (names or id:<n>);
     #   - "Patch servers"      # the MCP server launches nothing that is not listed here
     # flavor: auto             # auto | awx | aap (AAP 2.5+ behind the gateway)

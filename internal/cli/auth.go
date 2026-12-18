@@ -42,10 +42,7 @@ version and the user the credentials belong to. Changes nothing.`,
 		if tier == "" {
 			tier = "readonly"
 		}
-		mode := "dry-run"
-		if ctx.ApplyByDefault() {
-			mode = "apply"
-		}
+		mode := ctx.EffectiveMode()
 		cols := []output.Column{
 			{Key: "context", Header: "CONTEXT"}, {Key: "url", Header: "URL"}, {Key: "flavor", Header: "FLAVOR"},
 			{Key: "api_path", Header: "API PATH"}, {Key: "controller_version", Header: "VERSION"},

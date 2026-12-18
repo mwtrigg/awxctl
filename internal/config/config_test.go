@@ -233,12 +233,23 @@ func TestStateKeepDefaultsToTwoHundredAndEnvOverridesFile(t *testing.T) {
 	}
 }
 
-func TestModeDefaultsToDryRunAndEnvOverridesFile(t *testing.T) {
-	if (&Context{}).ApplyByDefault() || (&Context{Mode: "dry-run"}).ApplyByDefault() {
-		t.Fatal("the default is dry-run")
+func TestModeDefaultsToApplyAndPrecedenceIsFlagContextDefault(t *testing.T) {
+	// flag over context over default: every combination.
+	for _, c := range []struct {
+		mode             string
+		apply, dry, want bool
+	}{
+		{"", false, false, true}, {"apply", false, false, true}, {" Apply ", false, false, true}, {"dry-run", false, false, false}, {"DryRun", false, false, false},
+		{"dry-run", true, false, true}, {"", false, true, false}, {"apply", false, true, false},
+		{"", true, true, false}, {"dry-run", true, true, false}, {"apply", true, true, false},
+		{"", true, false, true}, {"apply", true, false, true},
+	} {
+		if got := (&Context{Mode: c.mode}).ResolveApply(c.apply, c.dry); got != c.want {
+			t.Errorf("mode %q apply=%v dry=%v: got %v, want %v", c.mode, c.apply, c.dry, got, c.want)
+		}
 	}
-	if !(&Context{Mode: "apply"}).ApplyByDefault() || !(&Context{Mode: " Apply "}).ApplyByDefault() {
-		t.Fatal("mode: apply applies by default")
+	if (&Context{}).EffectiveMode() != "apply" || (&Context{Mode: "dry-run"}).EffectiveMode() != "dry-run" {
+		t.Fatal("effective mode")
 	}
 	for _, ok := range []string{"", "dry-run", "apply", "APPLY"} {
 		if err := (&Context{Mode: ok}).ValidateMode(); err != nil {
@@ -257,12 +268,12 @@ func TestModeDefaultsToDryRunAndEnvOverridesFile(t *testing.T) {
 	os.WriteFile(dir+"/config.yaml", []byte("current_context: lab\ncontexts:\n  lab:\n    url: http://z\n    api_token: x\n    mode: apply\n"), 0o600)
 	t.Setenv("AWXCTL_MODE", "")
 	_, ctx, err := LoadConfig("")
-	if err != nil || !ctx.ApplyByDefault() {
+	if err != nil || !ctx.ResolveApply(false, false) {
 		t.Fatalf("file: %+v %v", ctx, err)
 	}
 	t.Setenv("AWXCTL_MODE", "dry-run")
 	_, ctx, _ = LoadConfig("")
-	if ctx.ApplyByDefault() {
+	if ctx.ResolveApply(false, false) {
 		t.Fatal("the environment must override the file")
 	}
 }

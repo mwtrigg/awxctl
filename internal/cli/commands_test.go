@@ -106,7 +106,7 @@ func TestGetErrors(t *testing.T) {
 	}
 }
 
-// Every changing command, run without --apply, must send nothing.
+// Every changing command, run with --dry-run, must send nothing.
 func TestDryRunSendsNothing(t *testing.T) {
 	srv, env := lab(t, "awx", "write")
 	srv.Handle("/jobs/12/relaunch/", func(w http.ResponseWriter, _ *http.Request) { fakeawx.JSON(w, 200, map[string]any{}) })
@@ -151,6 +151,9 @@ func TestDryRunSendsNothing(t *testing.T) {
 		"api":      {"api", "delete", "/hosts/3/"},
 	}
 	for name, args := range cases {
+		if args[len(args)-1] != "--dry-run" {
+			args = append(append([]string{}, args...), "--dry-run")
+		}
 		out, errOut, code := runCLI(t, env, args...)
 		if code != 0 {
 			t.Errorf("%s: dry run failed, exit %d: %s", name, code, errOut)
@@ -227,8 +230,9 @@ func TestApplyTiersExpectAndRecord(t *testing.T) {
 	if _, _, code := runCLI(t, apply, "disable", "hosts", "web1"); code != 0 || len(changing(srv)) != before+1 {
 		t.Errorf("mode apply must apply")
 	}
-	if _, _, code := runCLI(t, op, "disable", "hosts", "web1", "--apply", "--dry-run"); code != 5 {
-		t.Errorf("--apply with --dry-run must be refused: exit %d", code)
+	before = len(changing(srv))
+	if _, _, code := runCLI(t, op, "disable", "hosts", "web1", "--apply", "--dry-run"); code != 0 || len(changing(srv)) != before {
+		t.Errorf("--dry-run must win over --apply: exit %d", code)
 	}
 }
 

@@ -2,7 +2,7 @@
 
 A command-line tool for the AWX and Ansible Automation Platform (AAP) controller API,
 built for agents and operators: one static binary, JSON by default, structured errors,
-and safe by default (nothing changes without `--apply`).
+and guarded (permission tiers, `--dry-run`, an audit record; a context can be pinned to preview).
 
 **Status: 1.0.** Tested against AWX 24.6 and AAP 2.7 (see [Supported controllers](#supported-controllers)
 for what "tested" covers). Commands, flags and JSON shapes follow semantic versioning from here: they
@@ -17,8 +17,8 @@ awxctl get job-output 1234 --grep 'fatal|FAILED' --context 3
 awxctl get host-jobs web1 --failed
 awxctl get host-output web1 --template "Patch servers"   # only this host's part of the last run
 awxctl stats jobs --since 7d                     # runs, failure rate, runtimes per template
-awxctl launch "Patch servers" --limit web1       # dry run: shows what would be sent
-awxctl launch "Patch servers" --limit web1 --apply --wait
+awxctl launch "Patch servers" --limit web1 --dry-run   # shows what would be sent
+awxctl launch "Patch servers" --limit web1 --wait
 ```
 
 ## Install
@@ -65,8 +65,8 @@ awxctl demo &
 export AWXCTL_URL=http://127.0.0.1:8043 AWXCTL_API_TOKEN=fake-token AWXCTL_PERMISSIONS=operator
 awxctl get jobs --failed -o table
 awxctl diagnose job 1042 --compare-last-success -o table
-awxctl launch "Patch servers" --limit web1.example.com            # a dry run
-awxctl launch "Patch servers" --limit web1.example.com --apply
+awxctl launch "Patch servers" --limit web1.example.com --dry-run   # a dry run
+awxctl launch "Patch servers" --limit web1.example.com
 ```
 
 It keeps changes in memory and answers the calls awxctl makes, not the whole API. The picture at the
@@ -124,7 +124,7 @@ contexts:
                                    # tier is readonly, but AWXCTL_PERMISSIONS in the environment can set it
     # ca_file: /path/to/ca.pem     # private or self-signed controller
     # flavor: auto                 # auto | awx | aap
-    # mode: dry-run                # dry-run (default) | apply
+    # mode: dry-run                # unset or apply: changes run | dry-run: changes are only previewed
     # allowed_templates: ["Patch servers", "id:42"]   # what may be launched
     # default_limit: 100           # rows a list returns unless --limit says otherwise
     # output: json                 # default output format: json | jsonl | table | csv
@@ -140,7 +140,7 @@ contexts:
 | `AWXCTL_INSECURE` | `1` disables TLS verification |
 | `AWXCTL_FLAVOR` | `awx`, `aap` or `auto` |
 | `AWXCTL_PERMISSIONS` | the tier of a context that has no `permissions` line; on a context that has one it can lower the tier but never raise it |
-| `AWXCTL_MODE` | `dry-run` or `apply` |
+| `AWXCTL_MODE` | `dry-run` (preview) or `apply` (run; the default) |
 | `AWXCTL_OUTPUT` | default output format: `json`, `jsonl`, `table` or `csv` (a context can also set `output:`) |
 | `AWXCTL_STATE_DIR`, `AWXCTL_STATE_KEEP`, `AWXCTL_BEFORE_STATE` | audit records: where, how many, on/off |
 
@@ -233,11 +233,14 @@ Things that are normal on a real controller and handled:
 
 ## Changing things
 
-Every changing command is a **dry run unless `--apply`** (alias `--yes`) is given, or
-the context says `mode: apply` (then `--dry-run` forces a dry run; a command started by
-the MCP server never applies because of the mode). The dry run prints
-exactly what would be sent. `--expect N` refuses to run unless exactly N objects would
-change.
+A changing command **runs**; `--dry-run` shows what it would send instead, and `--expect N`
+refuses to run unless exactly N objects would change. Whether it runs is decided in this
+order: the command line, then the context, then the default. `--dry-run` previews one call,
+even on a context that runs; `--apply` (alias `--yes`) runs one call, even on a context
+pinned to preview with `mode: dry-run`; given together, `--dry-run` wins. With neither flag
+the context's `mode` decides (`dry-run` previews; unset or `apply` runs), and with no mode
+set the command runs. The permission tier is checked first: a `readonly` context refuses a
+change. A command started by the MCP server never applies because of the mode.
 
 | Command | Tier | Does |
 |---|---|---|
@@ -281,9 +284,9 @@ nodes:
 `awxctl get workflow-graph <workflow> --save graph.yml` writes the current graph in
 this form. Edit it, then `awxctl set workflow-graph <workflow> --file graph.yml` works
 out what to create, change, link and delete (nodes are matched by `id`) and shows
-every step before `--apply` does any of them. Cycles and unknown names are refused.
+every step (`--dry-run` shows them without doing any). Cycles and unknown names are refused.
 
-A new token's value is shown once, in the result of `token create --apply` (or
+A new token's value is shown once, in the result of `token create` (or
 written to a file with `--save`), and is never in the dry run or the audit record.
 
 Launch safety:
@@ -362,7 +365,7 @@ Errors are printed to stderr as `{"error": "...", "kind": "...", "code": N}`.
 
 ## Security model
 
-- The permission tiers, the dry-run default, the allowlist and the MCP restrictions are
+- The permission tiers, `--dry-run`, the audit record, the allowlist and the MCP restrictions are
   guardrails against mistakes. They are not a security boundary: anything that can run
   programs as your user can read the config file and call the API directly.
 - Real enforcement is the token. Give each use a token for a controller user that has

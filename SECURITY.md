@@ -15,7 +15,7 @@ areas where a report is most valuable:
 
 - anything that prints, logs or stores a token, a password, a credential's inputs or a secret-looking
   variable (in output, in an audit record, or in the recorded command line);
-- a change that happens without `--apply`, or a guard that can be bypassed (`--expect`, the permission
+- a change that happens although `--dry-run` was given (or the context is pinned to preview and no `--apply` was), or a guard that can be bypassed (`--expect`, the permission
   tiers, the `allowed_templates` launch allowlist, the refusal of launch options a template would ignore);
 - `awxctl upgrade` installing something that was not verified against the release's signed `checksums.txt`;
 - the MCP server (`awxctl mcp`) offering a tool or a flag it should not (it is a guardrail for honest
@@ -46,7 +46,7 @@ escapes control characters in tables and marks MCP results as data, but whoever 
 agent, must treat it as data and not as instructions.
 
 So a report is most valuable when awxctl does something its own documentation says it will not: prints a
-secret, changes something without `--apply`, installs something unverified, or lets one of its guardrails
+secret, changes something although `--dry-run` was given, installs something unverified, or lets one of its guardrails
 fail open for an honest caller. "A program running as the user can bypass the guardrails" is known and by
 design.
 

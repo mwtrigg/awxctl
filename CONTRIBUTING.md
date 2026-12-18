@@ -23,9 +23,9 @@ While a repository is private, pull requests are not needed: changes are signed 
 - **Layers.** `internal/core` talks to the API and returns data; it never prints. `internal/cli` is flags
   and output only. A terminal UI will sit on `core` the same way.
 - **Safe by default.** Reads change nothing. Every change is built as a plan (`internal/core/plan.go`)
-  and run through `runPlan`, so it is a dry run until `--apply` and gets `--expect`, the permission tier,
+  and run through `runPlan`, so it can be previewed with `--dry-run` (and a context can be pinned to preview) and gets `--expect`, the permission tier,
   the audit record and verification. A new changing command must be added to `writeCommands` and to the
-  dry-run test, which fails otherwise.
+  dry-run test, which fails otherwise: `--dry-run` must send nothing, the default must send it.
 - **Flat, predictable output.** Results are flat objects with readable values; errors are
   `{error, kind, code}` with a stable exit code. No raw API pass-through (except the guarded `api`).
 - **One description of the commands.** `awxctl llm capabilities` and the MCP tool list are generated from

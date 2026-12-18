@@ -6,7 +6,30 @@ incompatibly only with a new major version. The release notes are taken from thi
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-18
+
+### BEHAVIOR CHANGE (breaking): changing commands now run by default
+
+Before 2.0.0 every changing command (`launch`, `relaunch`, `cancel`, `sync`, `approve`, `deny`,
+`create`, `update`, `delete`, `enable`, `disable`, `attach`, `detach`, `grant`, `revoke`, `copy`, `set`,
+`token create`, `run`, `api post` and the rest) was a dry run until you added `--apply`. **From 2.0.0 they
+run.** Scripts and habits that relied on the dry-run default to preview a change must now say `--dry-run`.
+This is why the major version changes.
+
+- `--dry-run` previews one call and sends nothing, even on a context that runs.
+- `--apply` (and `-y`/`--yes`) is still accepted and runs one call, even on a context pinned to preview.
+  It is no longer needed. Given together with `--dry-run`, `--dry-run` wins (it is no longer a usage error).
+- The context's `mode` is the middle step: `dry-run` pins a context to preview (agent contexts, say),
+  `apply` or unset runs. The order is the command line, then `AWXCTL_MODE` and the context, then the default
+  (run). `auth status` and `context list` show the effective mode.
+- Unchanged: a `readonly` context sends only reads and refuses a change (the refusal now says to add
+  `--dry-run` to see what it would do); the permission tiers; `--expect`; the `allowed_templates` launch
+  allowlist; the audit record. The MCP server never applies by mode: a change over MCP is a dry run unless
+  the call says `apply`, and only with `--allow-writes`.
+
 ### Changed
+- Dependencies brought current (go-pretty 6.9.6, x/sync, x/sys, x/text and the rest); no known
+  vulnerabilities in them.
 - `upgrade` no longer asks for confirmation or `--apply`: `awxctl upgrade` installs the latest
   release (signature and checksums verified as before). `--check`, or `--dry-run`, only looks.
   `--apply` and `--yes` are still accepted and change nothing.

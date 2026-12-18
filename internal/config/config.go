@@ -52,8 +52,10 @@ type Context struct {
 	StateDir    string `yaml:"state_dir"`
 
 	// Mode is what a command that changes things does when neither --apply nor
-	// --dry-run is given: "dry-run" (the default) only shows what it would do,
-	// "apply" does it. The MCP server ignores this and always defaults to dry-run.
+	// --dry-run is given: empty (the default) and "apply" do it; "dry-run" pins the
+	// context to preview. A flag overrides it, for one call: --apply runs even on a
+	// pinned context, --dry-run previews even on a context that runs. The MCP server
+	// ignores this and always defaults to dry-run.
 	Mode string `yaml:"mode"`
 
 	// Output is the default output format of this context (json, jsonl, table or
@@ -65,8 +67,35 @@ type Context struct {
 	StateKeep *int `yaml:"state_keep"`
 }
 
-// ApplyByDefault reports whether this context applies changes unless --dry-run is given.
-func (c *Context) ApplyByDefault() bool { return strings.EqualFold(strings.TrimSpace(c.Mode), "apply") }
+// PinnedToPreview reports whether the context is set to preview changes (mode: dry-run).
+func (c *Context) PinnedToPreview() bool {
+	switch strings.ToLower(strings.TrimSpace(c.Mode)) {
+	case "dry-run", "dryrun":
+		return true
+	}
+	return false
+}
+
+// EffectiveMode is "dry-run" for a pinned context and "apply" otherwise (the default).
+func (c *Context) EffectiveMode() string {
+	if c.PinnedToPreview() {
+		return "dry-run"
+	}
+	return "apply"
+}
+
+// ResolveApply decides whether a changing command executes. The order is: the
+// command line (--dry-run previews, and wins over --apply; --apply runs), then the
+// context's mode, then the default, which is to execute.
+func (c *Context) ResolveApply(flagApply, flagDryRun bool) bool {
+	if flagDryRun {
+		return false
+	}
+	if flagApply {
+		return true
+	}
+	return !c.PinnedToPreview()
+}
 
 // ValidateMode rejects anything but "", "dry-run" and "apply".
 func (c *Context) ValidateMode() error {
