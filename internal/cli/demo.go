@@ -19,8 +19,8 @@ job templates, an inventory, and some jobs, one of which failed.
   export AWXCTL_URL=http://127.0.0.1:8043 AWXCTL_API_TOKEN=fake-token AWXCTL_PERMISSIONS=operator
   awxctl get jobs --failed -o table
   awxctl diagnose job 1042 --compare-last-success -o table
-  awxctl launch "Patch servers" --limit web1.example.com          # a dry run
-  awxctl launch "Patch servers" --limit web1.example.com --apply
+  awxctl launch "Patch servers" --limit web1.example.com --dry-run   # a dry run
+  awxctl launch "Patch servers" --limit web1.example.com
 
 Changes are kept in memory until it stops (Ctrl-C). It answers the calls awxctl
 makes, not the whole API, so awxctl doctor reports much of it as missing.`,

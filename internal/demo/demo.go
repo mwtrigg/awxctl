@@ -2,7 +2,7 @@
 // (`awxctl demo`), so the tool can be tried without an AWX or AAP at hand.
 //
 // Everything it serves is invented (hosts under example.com). It keeps changes
-// in memory, so launch, update and delete can be tried with --apply too; a
+// in memory, so launch, update and delete can be tried for real too; a
 // launched job simply stays pending. It is the fake the tests use, with a
 // little data in it: it answers the calls awxctl makes, not the whole API.
 package demo

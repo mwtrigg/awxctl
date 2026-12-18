@@ -45,7 +45,7 @@ var contextListCmd = &cobra.Command{
 				tier = "readonly"
 			}
 			if mode == "" {
-				mode = "dry-run"
+				mode = "apply"
 			}
 			if flavor == "" {
 				flavor = "auto"
@@ -167,10 +167,10 @@ added for you):
 
   awxctl api get /dashboard/
   awxctl api get /hosts/ --query name__startswith=web --query page_size=5
-  awxctl api post /workflow_job_templates/12/workflow_nodes/ --data '{"unified_job_template": 7}' --apply
+  awxctl api post /workflow_job_templates/12/workflow_nodes/ --data '{"unified_job_template": 7}'
 
 A get shows secret-looking values as ****** unless --show-secrets is given. Anything
-but get changes things: it needs permissions: write, is a dry run without --apply,
+but get changes things: it needs permissions: write, runs when given (--dry-run previews it),
 writes an audit record, and is never offered over MCP.`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -396,7 +396,7 @@ whose path starts with the given text (for example --command "get jobs").`,
 				"Reading: `awxctl get <kind>` lists (every kind takes --filter KEY=VALUE, --search, --limit, --order; named kinds take --name; job kinds take --since, --until, --failed); `awxctl get <kind> <name-or-id>` shows one object with every field.",
 				"A list stops at the limit (default 100): meta.limit_reached true means there are more; raise --limit or use --limit -1.",
 				"Objects are named by name or by ID; id:<n> and name:<text> force one reading. An ambiguous name is an error that lists the IDs.",
-				"Changing commands are a dry run unless --apply is given: the dry run prints exactly what would be sent. --expect N refuses to run unless exactly N objects would change.",
+				"Changing commands run unless --dry-run is given (or the context has mode: dry-run, which --apply overrides): the dry run prints exactly what would be sent. --expect N refuses to run unless exactly N objects would change.",
 				"An applied change writes an audit record (awxctl state list / state show) with what was sent and the state before. Secrets are masked there and in all output.",
 				"A launch option the template does not prompt for is refused, because the controller would silently ignore it. Check with `awxctl get launch-info <template>`.",
 				"--check on launch is Ansible check mode (a real job). --dry-run sends nothing.",

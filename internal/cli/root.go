@@ -125,7 +125,7 @@ Settings: flags override AWXCTL_* environment variables, which override
 			flagApply = true
 		}
 		if flagApply && flagDryRun {
-			return &usageError{"--apply and --dry-run contradict each other: use one"}
+			fmt.Fprintln(os.Stderr, "note: --dry-run wins over --apply: nothing will be changed")
 		}
 
 		switch output.Format(flagOutput) {

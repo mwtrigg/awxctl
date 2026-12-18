@@ -137,7 +137,7 @@ func runPlanQuiet(cmd *cobra.Command, ctx *config.Context, ctxName string, clien
 	return runPlanMode(cmd, ctx, ctxName, client, p, true)
 }
 
-// runPlan shows a plan (the default) or applies it (--apply, or mode: apply). It
+// runPlan applies a plan (the default), or shows it (--dry-run, or mode: dry-run). It
 // reports whether it applied, so a caller can use the results.
 func runPlan(cmd *cobra.Command, ctx *config.Context, ctxName string, client *core.Client, p *core.Plan) (applied bool, err error) {
 	return runPlanMode(cmd, ctx, ctxName, client, p, false)
@@ -148,9 +148,13 @@ func runPlanMode(cmd *cobra.Command, ctx *config.Context, ctxName string, client
 	if cmd.Flags().Changed("expect") && flagExpect != len(p.Steps) {
 		return false, &usageError{fmt.Sprintf("--expect %d, but this would change %d object(s): nothing was changed", flagExpect, len(p.Steps))}
 	}
-	// mode: apply is a person's convenience. A process started by the MCP server
-	// never applies without being told to, whatever the context or environment says.
-	apply := flagApply || (ctx.ApplyByDefault() && !flagDryRun && os.Getenv("AWXCTL_FROM_MCP") == "")
+	// Precedence: the flag, then the context's mode, then the default (execute).
+	// A process started by the MCP server never applies without being told to
+	// (--apply), whatever the context or environment says.
+	apply := ctx.ResolveApply(flagApply, flagDryRun)
+	if os.Getenv("AWXCTL_FROM_MCP") != "" {
+		apply = flagApply && !flagDryRun
+	}
 	if len(p.Steps) == 0 {
 		fmt.Fprintln(os.Stderr, "nothing to change: everything is already as asked")
 		return false, output.Print(outFmt, planColumns, []map[string]any{})
@@ -159,7 +163,13 @@ func runPlanMode(cmd *cobra.Command, ctx *config.Context, ctxName string, client
 		if err := printPlan(outFmt, p); err != nil {
 			return false, err
 		}
-		note := "dry run: nothing was changed; add --apply to do it"
+		note := "dry run: nothing was changed; run it without --dry-run to do it"
+		switch {
+		case flagDryRun:
+			note = "dry run: nothing was changed (--dry-run)"
+		case ctx.PinnedToPreview() || os.Getenv("AWXCTL_FROM_MCP") != "":
+			note = "dry run: nothing was changed; this context previews (mode: dry-run): add --apply to do it"
+		}
 		if perr := ctx.CheckPermission(p.Tier); perr != nil {
 			note += " (and the context needs permissions: " + p.Tier + ")"
 		}
@@ -167,6 +177,7 @@ func runPlanMode(cmd *cobra.Command, ctx *config.Context, ctxName string, client
 		return false, nil
 	}
 	if err := ctx.CheckPermission(p.Tier); err != nil {
+		fmt.Fprintln(os.Stderr, "nothing was changed; add --dry-run to see what this would do")
 		return false, err
 	}
 	var rec *core.FileRecorder
@@ -460,13 +471,13 @@ func extraVars() (map[string]any, error) {
 var launchCmd = &cobra.Command{
 	Use:   "launch <template>",
 	Short: "Launch a job template (or a workflow template with --workflow)",
-	Long: `Launches a template. Without --apply it only shows what would be launched.
+	Long: `Launches a template. With --dry-run it only shows what would be launched.
 
   awxctl launch "Patch servers" --limit web1 --extra-vars reboot=false
-  awxctl launch "Patch servers" --limit web1 --apply --wait
+  awxctl launch "Patch servers" --limit web1 --wait
 
---check launches the job in Ansible check mode; that is a real job. --dry-run (the
-default) sends nothing at all.
+--check launches the job in Ansible check mode; that is a real job. --dry-run sends
+nothing at all.
 
 An option the template does not prompt for is refused: the controller would
 ignore it silently, and an ignored --limit means running against every host.
@@ -727,9 +738,9 @@ var updateCmd = &cobra.Command{
 var deleteCmd = &cobra.Command{
 	Use:   "delete <kind> <name>...",
 	Short: "Delete objects; the dry run shows what else goes with them",
-	Long: `Deletes objects. The dry run (the default) shows each object and what the delete
+	Long: `Deletes objects. --dry-run shows each object and what the delete
 takes with it: the hosts and groups of an inventory, the schedules of a template.
-With --apply the state before the delete is saved to the audit record first.
+When it runs, the state before the delete is saved to the audit record first.
 There is no undo: the record is what you would re-create it from.`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -876,15 +887,15 @@ is never offered over MCP.
 }
 
 func addJobWaitFlags(c *cobra.Command) {
-	c.Flags().BoolVar(&lWait, "wait", false, "with --apply: wait until the job ends; exit 0 only if it was successful")
-	c.Flags().BoolVar(&lFollow, "follow", false, "with --apply: like --wait, and print the job output to stderr as it arrives")
+	c.Flags().BoolVar(&lWait, "wait", false, "wait until the job ends; exit 0 only if it was successful")
+	c.Flags().BoolVar(&lFollow, "follow", false, "like --wait, and print the job output to stderr as it arrives")
 	addWaitFlags(c)
 }
 
 func init() {
 	pf := rootCmd.PersistentFlags()
-	pf.BoolVar(&flagDryRun, "dry-run", false, "only show what a change would do, even if the context's mode is apply")
-	pf.BoolVar(&flagApply, "apply", false, "execute state-changing commands (default is a dry run that changes nothing)")
+	pf.BoolVar(&flagDryRun, "dry-run", false, "only show what a change would do, even if the context runs changes (wins over --apply)")
+	pf.BoolVar(&flagApply, "apply", false, "execute state-changing commands (the default; needed only on a context pinned to preview with mode: dry-run)")
 	pf.BoolVarP(&flagYes, "yes", "y", false, "alias for --apply")
 
 	launchCmd.Flags().Bool("workflow", false, "the template is a workflow template")

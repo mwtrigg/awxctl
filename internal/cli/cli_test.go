@@ -62,7 +62,7 @@ func TestAuthStatusBothFlavors(t *testing.T) {
 			if code != 0 {
 				t.Fatalf("exit %d: %s", code, errOut)
 			}
-			for _, want := range []string{`"flavor": "` + flavor + `"`, `"api_path": "` + path + `"`, `"username": "admin"`, `"permissions": "readonly"`, `"mode": "dry-run"`, `"auth": "token"`} {
+			for _, want := range []string{`"flavor": "` + flavor + `"`, `"api_path": "` + path + `"`, `"username": "admin"`, `"permissions": "readonly"`, `"mode": "apply"`, `"auth": "token"`} {
 				if !strings.Contains(out, want) {
 					t.Errorf("missing %s in:\n%s", want, out)
 				}

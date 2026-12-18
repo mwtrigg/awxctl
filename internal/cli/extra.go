@@ -41,12 +41,12 @@ var tokenCreateCmd = &cobra.Command{
 	Use:   "create --description <text> [--scope read|write] [--user <name>]",
 	Short: "Create an API token for yourself, or as an administrator for another user",
 	Long: `Creates an OAuth2 token. The token's value is shown once, in the result of
---apply, and nowhere else: not in the dry run, not in the audit record. With
+the command that creates it, and nowhere else: not in the dry run, not in the audit record. With
 --save it is written to a file (mode 0600) instead of being printed.
 
-  awxctl token create --description "reporting agent" --scope read --apply --save token.txt
+  awxctl token create --description "reporting agent" --scope read --save token.txt
   awxctl get tokens --user ann
-  awxctl delete tokens 12 --apply
+  awxctl delete tokens 12
 
 On AAP 2.5 and newer tokens belong to the platform gateway; awxctl goes there.`,
 	Args: cobra.NoArgs,
@@ -501,7 +501,7 @@ limit, extra_data: {...}.
 Nodes are matched by id: a node that keeps its id is updated in place, a node
 missing from the file is deleted, a new id is created. Start from the current
 graph (awxctl get workflow-graph <template> --save graph.yml), edit, then run
-this without --apply to see every step it would take.`,
+this with --dry-run to see every step it would take.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		file, _ := cmd.Flags().GetString("file")
