@@ -18,7 +18,7 @@ import (
 
 	"github.com/mwtrigg/awxctl/internal/config"
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/output"
+	"github.com/mwtrigg/ctlkit/output"
 )
 
 var (

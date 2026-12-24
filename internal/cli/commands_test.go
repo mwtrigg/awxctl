@@ -630,24 +630,6 @@ func TestListDetails(t *testing.T) {
 	}
 }
 
-func TestDevBuildIsNewerThanItsRelease(t *testing.T) {
-	for _, tc := range []struct {
-		current, latest string
-		older           bool
-	}{
-		{"v0.1.0-3-gdf7ff83", "v0.1.0", true},
-		{"0.1.0-3-gdf7ff83-dirty", "v0.1.0", true},
-		{"v0.1.0-3-gdf7ff83", "v0.1.1", false},
-		{"v0.1.0-rc.1", "v0.1.0", false},
-		{"v0.1.0", "v0.1.0-rc.1", true},
-		{"v0.2.0", "v0.1.9", true},
-	} {
-		if got := olderRelease(tc.current, tc.latest); got != tc.older {
-			t.Errorf("olderRelease(%s, %s) = %v, want %v", tc.current, tc.latest, got, tc.older)
-		}
-	}
-}
-
 func TestOutputFromTheEnvironment(t *testing.T) {
 	out, _, code := runCLI(t, map[string]string{"AWXCTL_OUTPUT": "table"}, "version")
 	if code != 0 || strings.Contains(out, "{") || !strings.Contains(out, "VERSION") {

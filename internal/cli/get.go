@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/output"
+	"github.com/mwtrigg/ctlkit/output"
 )
 
 var getCmd = group(&cobra.Command{

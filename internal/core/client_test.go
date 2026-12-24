@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/pem"
 	"errors"
+	kit "github.com/mwtrigg/ctlkit/config"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -24,7 +25,7 @@ func newTestClient(t *testing.T, srv *fakeawx.Server, mod func(*config.Context))
 	if err := os.WriteFile(ca, block, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ctx := &config.Context{URL: srv.URL + "/", APIToken: fakeawx.Token, CAFile: ca}
+	ctx := &config.Context{Context: kit.Context{URL: srv.URL + "/", APIToken: fakeawx.Token, CAFile: ca}}
 	if mod != nil {
 		mod(ctx)
 	}
@@ -77,7 +78,7 @@ func TestPinnedFlavorIsNotProbed(t *testing.T) {
 	if _, err := c.Detect(context.Background()); !errors.Is(err, ErrNotFound) {
 		t.Errorf("wrong pin: got %v, want not found", err)
 	}
-	if _, err := NewClient(&config.Context{URL: srv.URL, Flavor: "tower"}, Options{}); err == nil {
+	if _, err := NewClient(&config.Context{Context: kit.Context{URL: srv.URL}, Flavor: "tower"}, Options{}); err == nil {
 		t.Error("an unknown flavor must be refused")
 	}
 }
@@ -181,7 +182,7 @@ func TestRedirectsAreNotFollowed(t *testing.T) {
 func TestUntrustedCertificateIsRefused(t *testing.T) {
 	srv := fakeawx.New("awx")
 	defer srv.Close()
-	c, err := NewClient(&config.Context{URL: srv.URL, APIToken: fakeawx.Token}, Options{})
+	c, err := NewClient(&config.Context{Context: kit.Context{URL: srv.URL, APIToken: fakeawx.Token}}, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

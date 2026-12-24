@@ -2,7 +2,7 @@
 # archives, checksums and SBOMs. Archive names carry the version
 # (awxctl_<version>_<os>_<arch>) because the signed checksums.txt must bind each
 # archive to its version; `awxctl upgrade` looks them up by that name. Change them
-# only together with internal/cli/upgrade_install.go.
+# only together with the asset names ctlkit's selfupdate package expects.
 version: 2
 project_name: awxctl
 
@@ -17,7 +17,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/mwtrigg/awxctl/internal/version.Version={{ .Version }}
+      - -s -w -X github.com/mwtrigg/ctlkit/version.Version={{ .Version }}
 
 archives:
   - id: awxctl
