@@ -12,7 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/output"
+	"github.com/mwtrigg/ctlkit/output"
 )
 
 // kindName splits a KIND=NAME flag value.

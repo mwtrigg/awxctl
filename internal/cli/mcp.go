@@ -17,7 +17,7 @@ import (
 
 	"github.com/mwtrigg/awxctl/internal/config"
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/version"
+	"github.com/mwtrigg/ctlkit/version"
 )
 
 // The MCP server is a thin front for the CLI: every tool call runs this same

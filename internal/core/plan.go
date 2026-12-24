@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mwtrigg/ctlkit/private"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -297,7 +298,7 @@ func (r *FileRecorder) Begin(p *Plan) error {
 	if err := os.MkdirAll(r.Dir, 0o700); err != nil {
 		return err
 	}
-	if err := CheckPrivateDir(r.Dir); err != nil {
+	if err := private.CheckDir(r.Dir); err != nil {
 		return err
 	}
 	b := make([]byte, 4)

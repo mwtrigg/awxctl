@@ -15,8 +15,8 @@ import (
 
 	"github.com/mwtrigg/awxctl/internal/config"
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/output"
-	"github.com/mwtrigg/awxctl/internal/version"
+	"github.com/mwtrigg/ctlkit/output"
+	"github.com/mwtrigg/ctlkit/version"
 )
 
 // ---- context ----

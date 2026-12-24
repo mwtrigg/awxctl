@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/mwtrigg/awxctl/internal/output"
+	"github.com/mwtrigg/ctlkit/output"
 )
 
 var authCmd = group(&cobra.Command{

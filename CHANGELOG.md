@@ -6,6 +6,8 @@ incompatibly only with a new major version. The release notes are taken from thi
 
 ## [Unreleased]
 
+- Internal: the config file handling, output formatting, signature check and `upgrade` now come from the shared module [ctlkit](https://github.com/mwtrigg/ctlkit) v0.2.0 instead of copies here. Visible differences: a table shows a list of plain values as `a,b,c`, and a URL from the environment that differs from the context's only by the host's capitalization or an explicit default port counts as the same.
+
 ## [2.0.0] - 2026-12-18
 
 ### BEHAVIOR CHANGE (breaking): changing commands now run by default

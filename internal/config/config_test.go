@@ -1,6 +1,7 @@
 package config
 
 import (
+	kit "github.com/mwtrigg/ctlkit/config"
 	"io"
 	"os"
 	"strings"
@@ -33,7 +34,7 @@ func TestCheckPermission(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := &Context{Permissions: tt.tier}
+			ctx := &Context{Context: kit.Context{Permissions: tt.tier}}
 			err := ctx.CheckPermission(tt.required)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("CheckPermission(%q) with tier %q: err=%v wantErr=%v",
@@ -48,7 +49,7 @@ func TestBeforeStateSettingDefaultsOnAndEnvOverridesFile(t *testing.T) {
 		t.Fatal("before-state files default to on")
 	}
 	off := false
-	if (&Context{BeforeState: &off}).SaveBeforeState() {
+	if (&Context{Context: kit.Context{BeforeState: &off}}).SaveBeforeState() {
 		t.Fatal("before_state: false must turn them off")
 	}
 
@@ -203,11 +204,11 @@ func TestStateKeepDefaultsToTwoHundredAndEnvOverridesFile(t *testing.T) {
 		t.Fatal("the default is 200")
 	}
 	zero, fifty := 0, 50
-	if (&Context{StateKeep: &zero}).KeepStates() != 0 || (&Context{StateKeep: &fifty}).KeepStates() != 50 {
+	if (&Context{Context: kit.Context{StateKeep: &zero}}).KeepStates() != 0 || (&Context{Context: kit.Context{StateKeep: &fifty}}).KeepStates() != 50 {
 		t.Fatal("explicit values must be used, 0 meaning keep everything")
 	}
 	neg := -3
-	if (&Context{StateKeep: &neg}).KeepStates() != 200 {
+	if (&Context{Context: kit.Context{StateKeep: &neg}}).KeepStates() != 200 {
 		t.Fatal("a negative value falls back to the default")
 	}
 
@@ -244,20 +245,20 @@ func TestModeDefaultsToApplyAndPrecedenceIsFlagContextDefault(t *testing.T) {
 		{"", true, true, false}, {"dry-run", true, true, false}, {"apply", true, true, false},
 		{"", true, false, true}, {"apply", true, false, true},
 	} {
-		if got := (&Context{Mode: c.mode}).ResolveApply(c.apply, c.dry); got != c.want {
+		if got := (&Context{Context: kit.Context{Mode: c.mode}}).ResolveApply(c.apply, c.dry); got != c.want {
 			t.Errorf("mode %q apply=%v dry=%v: got %v, want %v", c.mode, c.apply, c.dry, got, c.want)
 		}
 	}
-	if (&Context{}).EffectiveMode() != "apply" || (&Context{Mode: "dry-run"}).EffectiveMode() != "dry-run" {
+	if (&Context{}).EffectiveMode() != "apply" || (&Context{Context: kit.Context{Mode: "dry-run"}}).EffectiveMode() != "dry-run" {
 		t.Fatal("effective mode")
 	}
 	for _, ok := range []string{"", "dry-run", "apply", "APPLY"} {
-		if err := (&Context{Mode: ok}).ValidateMode(); err != nil {
+		if err := (&Context{Context: kit.Context{Mode: ok}}).ValidateMode(); err != nil {
 			t.Errorf("%q must be valid: %v", ok, err)
 		}
 	}
 	for _, bad := range []string{"yes", "true", "force", "apply!"} {
-		if err := (&Context{Mode: bad}).ValidateMode(); err == nil {
+		if err := (&Context{Context: kit.Context{Mode: bad}}).ValidateMode(); err == nil {
 			t.Errorf("%q must be rejected", bad)
 		}
 	}

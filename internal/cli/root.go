@@ -19,9 +19,14 @@ import (
 
 	"github.com/mwtrigg/awxctl/internal/config"
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/output"
-	"github.com/mwtrigg/awxctl/internal/version"
+	"github.com/mwtrigg/ctlkit/output"
+	"github.com/mwtrigg/ctlkit/version"
 )
+
+// exitWaiting is awxctl's own exit code (9): the wait ran out and the job is still running.
+const exitWaiting = 9
+
+func init() { output.ExtraKinds[exitWaiting] = "still_running" }
 
 var (
 	flagOutput   string
@@ -148,7 +153,7 @@ func classify(err error) int {
 	var amb *core.AmbiguousError
 	switch {
 	case errors.Is(err, core.ErrWaitTimeout):
-		return output.ExitWaiting
+		return exitWaiting
 	case errors.As(err, &uo):
 		return output.ExitUnknown
 	case errors.Is(err, context.Canceled):

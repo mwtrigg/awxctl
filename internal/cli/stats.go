@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/mwtrigg/awxctl/internal/core"
-	"github.com/mwtrigg/awxctl/internal/output"
+	"github.com/mwtrigg/ctlkit/output"
 )
 
 var statsCmd = group(&cobra.Command{Use: "stats", Short: "Figures over many runs: runtimes and failure rates per template, jobs per host"})
