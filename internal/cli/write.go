@@ -497,6 +497,11 @@ See what a template accepts with: awxctl get launch-info <template>`,
 			return err
 		}
 		workflow, _ := cmd.Flags().GetBool("workflow")
+		// An unset variable in a script must not read as "the template's default",
+		// which may be a real run.
+		if cmd.Flags().Changed("job-type") && lJobType == "" {
+			return &usageError{"--job-type is run or check"}
+		}
 		jobType, err := launchJobType(cmd.Flags().Changed("check"), lCheck, lJobType, workflow)
 		if err != nil {
 			return err
@@ -948,7 +953,7 @@ func init() {
 	launchCmd.Flags().StringArrayVarP(&lVars, "extra-vars", "e", nil, "extra variable NAME=VALUE (repeatable), NAME:=JSON, or a JSON object; 1.10 stays the text 1.10")
 	launchCmd.Flags().StringVar(&lVarsFile, "extra-vars-file", "", "YAML or JSON file with extra variables (- for stdin)")
 	launchCmd.Flags().StringVar(&lInventory, "inventory", "", "inventory to run against, when the template prompts for it")
-	launchCmd.Flags().BoolVar(&lCheck, "check", false, "launch in Ansible check mode (a real job that changes nothing on the hosts); --check=false asks for a real run")
+	launchCmd.Flags().BoolVar(&lCheck, "check", false, "launch in Ansible check mode (a real job; tasks set to check_mode: false still make changes); --check=false asks for a real run")
 	launchCmd.Flags().StringVar(&lJobType, "job-type", "", "run or check; without it the template's default, which may be check")
 	launchCmd.Flags().BoolVar(&lDiff, "diff", false, "launch with diff mode")
 	launchCmd.Flags().StringVar(&lBranch, "scm-branch", "", "project branch to run from")

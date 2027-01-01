@@ -253,7 +253,7 @@ func (c *Client) PlanLaunch(ctx context.Context, r *Resource, ref string, o Laun
 		if o.JobType == "" {
 			why = "the template's default"
 		}
-		step.Impact = "CHECK RUN (" + why + "): the hosts are not changed"
+		step.Impact = "CHECK RUN (" + why + "): runs in Ansible check mode; tasks set to check_mode: false still make changes"
 		if o.JobType == "" && info["ask_job_type_on_launch"] == true {
 			step.Impact += "; use --job-type run to make changes"
 		}
@@ -294,7 +294,17 @@ func (c *Client) PlanRelaunch(ctx context.Context, id int, hosts string) (*Plan,
 	step := &Step{
 		Target: fmt.Sprintf("%s %d %q", strings.ReplaceAll(j.Type, "_", " "), j.ID, j.Obj["name"]), Action: "relaunch",
 		Method: http.MethodPost, Path: j.Path + "relaunch/", Send: body, body: body, Before: before, Status: "planned",
-		result: func(res Object) map[string]any { return map[string]any{"job_id": ID(res), "status": res["status"]} },
+		result: func(res Object) map[string]any {
+			out := map[string]any{"job_id": ID(res), "status": res["status"]}
+			t, _ := res["job_type"].(string)
+			if t == "" { // a relaunch keeps the job type; a workflow has none
+				t, _ = j.Obj["job_type"].(string)
+			}
+			if t != "" {
+				out["job_type"] = t
+			}
+			return out
+		},
 		verify: func(_ context.Context, _ *Client, res Object) error {
 			if ID(res) == 0 {
 				return errors.New("the answer names no job")
@@ -303,7 +313,7 @@ func (c *Client) PlanRelaunch(ctx context.Context, id int, hosts string) (*Plan,
 		},
 	}
 	if j.Obj["job_type"] == "check" { // a relaunch keeps the job type
-		step.Impact = "CHECK RUN (as the job being relaunched): the hosts are not changed"
+		step.Impact = "CHECK RUN (as the job being relaunched): runs in Ansible check mode; tasks set to check_mode: false still make changes"
 	}
 	tier := "operator"
 	if j.Type == "ad_hoc_command" { // an arbitrary command: the same tier as running one

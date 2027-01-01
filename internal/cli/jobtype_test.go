@@ -86,7 +86,7 @@ func TestLaunchJobTypeRefusals(t *testing.T) {
 			t.Errorf("%v without the prompt: %d %s", args, code, errOut)
 		}
 	}
-	for _, args := range [][]string{{"--job-type", "scan"}, {"--check", "--job-type", "run"}} {
+	for _, args := range [][]string{{"--job-type", "scan"}, {"--job-type="}, {"--job-type", ""}, {"--check", "--job-type", "run"}} {
 		if _, _, code := runCLI(t, env, append([]string{"launch", "Accounts"}, args...)...); code != 5 {
 			t.Errorf("%v: exit %d, want 5", args, code)
 		}
@@ -109,5 +109,30 @@ func TestLaunchJobTypeRefusals(t *testing.T) {
 	})
 	if _, errOut, code := runCLI(t, env, "launch", "Runs", "--check=false"); code != 0 {
 		t.Errorf("--check=false on a template that runs: %d %s", code, errOut)
+	}
+}
+
+func TestRelaunchNamesTheJobType(t *testing.T) {
+	for jobType, warns := range map[string]bool{"check": true, "run": false} {
+		srv, env := lab(t, "aap", "operator")
+		srv.Add("/jobs/", map[string]any{"id": 20, "name": "Accounts", "status": "successful", "job_type": jobType})
+		srv.Add("/unified_jobs/", map[string]any{"id": 20, "type": "job"})
+		srv.Handle("/jobs/20/relaunch/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet {
+				fakeawx.JSON(w, 200, map[string]any{})
+				return
+			}
+			fakeawx.JSON(w, 201, map[string]any{"id": 44, "status": "pending"}) // no job_type in the answer
+		})
+		out, errOut, code := runCLI(t, env, "relaunch", "20")
+		if code != 0 || !strings.Contains(out, `"job_type": "`+jobType+`"`) && !strings.Contains(out, `"job_type":"`+jobType+`"`) {
+			t.Errorf("%s: exit %d, no job_type in the result: %s%s", jobType, code, out, errOut)
+		}
+		if got := strings.Contains(out, "CHECK RUN"); got != warns {
+			t.Errorf("%s: said check run = %v: %s", jobType, got, out)
+		}
+		if strings.Contains(out, "not changed") {
+			t.Errorf("%s: promises that nothing changes: %s", jobType, out)
+		}
 	}
 }

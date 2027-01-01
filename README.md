@@ -294,8 +294,8 @@ Launch safety:
 - An option the template does not prompt for is **refused**. The controller would
   ignore it silently, and an ignored `--limit` means a run against every host.
 - `--check` is Ansible check mode: a real job. `--dry-run` sends nothing.
-- A template may default to check mode. Such a launch reports success and changes nothing, so the result and the
-  dry run say `CHECK RUN`. Ask for a real run with `--job-type run` (or `--check=false`); the template must prompt
+- A template may default to check mode. Such a launch reports success like any other, so the result and the dry
+  run say `CHECK RUN`. Check mode is not a guarantee: tasks set to `check_mode: false` still make changes. Ask for a real run with `--job-type run` (or `--check=false`); the template must prompt
   for the job type.
 - `allowed_templates` in the context limits what `launch` and `relaunch` accept (entries are names or
   `id:<n>`; an ID cannot be taken over by renaming another template).
