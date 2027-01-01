@@ -244,7 +244,7 @@ change. A command started by the MCP server never applies because of the mode.
 
 | Command | Tier | Does |
 |---|---|---|
-| `launch <template>` | operator | launch a job template (`--workflow`: a workflow template); `--limit`, `--tags`, `--skip-tags`, `-e NAME=VALUE`, `--extra-vars-file`, `--inventory`, `--check`, `--wait`, `--follow` |
+| `launch <template>` | operator | launch a job template (`--workflow`: a workflow template); `--limit`, `--tags`, `--skip-tags`, `-e NAME=VALUE`, `--extra-vars-file`, `--inventory`, `--check`, `--job-type run\|check`, `--wait`, `--follow` |
 | `relaunch <job-id>` | operator | run again; `--hosts failed` only on the hosts that failed (an ad hoc command: write) |
 | `cancel <job-id>...` | operator | cancel running jobs |
 | `sync projects\|inventory-sources <name>...` | operator | start a sync |
@@ -294,6 +294,9 @@ Launch safety:
 - An option the template does not prompt for is **refused**. The controller would
   ignore it silently, and an ignored `--limit` means a run against every host.
 - `--check` is Ansible check mode: a real job. `--dry-run` sends nothing.
+- A template may default to check mode. Such a launch reports success and changes nothing, so the result and the
+  dry run say `CHECK RUN`. Ask for a real run with `--job-type run` (or `--check=false`); the template must prompt
+  for the job type.
 - `allowed_templates` in the context limits what `launch` and `relaunch` accept (entries are names or
   `id:<n>`; an ID cannot be taken over by renaming another template).
 - On a template with a survey, `-e` names that are not survey questions are refused unless the template

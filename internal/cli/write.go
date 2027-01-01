@@ -418,6 +418,7 @@ var (
 	lVars                                                []string
 	lCheck, lDiff, lWait, lFollow                        bool
 	lVerbosity                                           int
+	lJobType                                             string
 )
 
 // allowed checks the launch allowlist. An empty list allows everything for a
@@ -495,11 +496,16 @@ See what a template accepts with: awxctl get launch-info <template>`,
 		if err := allowed(ctx, tmpl); err != nil {
 			return err
 		}
+		workflow, _ := cmd.Flags().GetBool("workflow")
+		jobType, err := launchJobType(cmd.Flags().Changed("check"), lCheck, lJobType, workflow)
+		if err != nil {
+			return err
+		}
 		vars, err := extraVars()
 		if err != nil {
 			return err
 		}
-		opts := core.LaunchOptions{Limit: lLimit, Tags: lTags, SkipTags: lSkip, ExtraVars: vars, Inventory: lInventory, Check: lCheck, Diff: lDiff, Branch: lBranch, Verbosity: -1}
+		opts := core.LaunchOptions{Limit: lLimit, Tags: lTags, SkipTags: lSkip, ExtraVars: vars, Inventory: lInventory, JobType: jobType, Diff: lDiff, Branch: lBranch, Verbosity: -1}
 		if cmd.Flags().Changed("verbosity") {
 			opts.Verbosity = lVerbosity
 		}
@@ -507,8 +513,44 @@ See what a template accepts with: awxctl get launch-info <template>`,
 		if err != nil {
 			return err
 		}
+		noteCheckRun(p)
 		return runAndMaybeWait(cmd, ctx, name, client, p)
 	},
+}
+
+// launchJobType reads --job-type and --check. --check=false asks for a real run,
+// which is not the same as saying nothing: a template may default to check. A
+// workflow has no job type, so there --check=false says nothing.
+func launchJobType(checkGiven, check bool, jobType string, workflow bool) (string, error) {
+	switch jobType {
+	case "", "run", "check":
+	default:
+		return "", &usageError{"--job-type is run or check"}
+	}
+	if !checkGiven {
+		return jobType, nil
+	}
+	want := "run"
+	if check {
+		want = "check"
+	}
+	if jobType != "" && jobType != want {
+		return "", &usageError{fmt.Sprintf("--check=%t and --job-type %s contradict each other", check, jobType)}
+	}
+	if workflow && !check && jobType == "" {
+		return "", nil
+	}
+	return want, nil
+}
+
+// noteCheckRun says on every format, and in the JSON itself, that the job will
+// change nothing: a check run reports success like any other.
+func noteCheckRun(p *core.Plan) {
+	for _, s := range p.Steps {
+		if strings.HasPrefix(s.Impact, "CHECK RUN") {
+			output.Note("%s", s.Impact)
+		}
+	}
 }
 
 // runAndMaybeWait applies a plan that starts one job and, with --wait or
@@ -564,6 +606,7 @@ var relaunchCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		noteCheckRun(p)
 		return runAndMaybeWait(cmd, ctx, name, client, p)
 	},
 }
@@ -905,7 +948,8 @@ func init() {
 	launchCmd.Flags().StringArrayVarP(&lVars, "extra-vars", "e", nil, "extra variable NAME=VALUE (repeatable), NAME:=JSON, or a JSON object; 1.10 stays the text 1.10")
 	launchCmd.Flags().StringVar(&lVarsFile, "extra-vars-file", "", "YAML or JSON file with extra variables (- for stdin)")
 	launchCmd.Flags().StringVar(&lInventory, "inventory", "", "inventory to run against, when the template prompts for it")
-	launchCmd.Flags().BoolVar(&lCheck, "check", false, "launch in Ansible check mode (a real job that changes nothing on the hosts)")
+	launchCmd.Flags().BoolVar(&lCheck, "check", false, "launch in Ansible check mode (a real job that changes nothing on the hosts); --check=false asks for a real run")
+	launchCmd.Flags().StringVar(&lJobType, "job-type", "", "run or check; without it the template's default, which may be check")
 	launchCmd.Flags().BoolVar(&lDiff, "diff", false, "launch with diff mode")
 	launchCmd.Flags().StringVar(&lBranch, "scm-branch", "", "project branch to run from")
 	launchCmd.Flags().IntVar(&lVerbosity, "verbosity", 0, "verbosity 0-5")

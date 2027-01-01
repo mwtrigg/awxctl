@@ -33,7 +33,9 @@ type LaunchOptions struct {
 	SkipTags  string
 	ExtraVars map[string]any
 	Inventory string // name or id
-	Check     bool   // Ansible check mode
+	// JobType is "run", "check" (Ansible check mode) or "" for the template's own.
+	// "run" is not the same as "": a template may default to check.
+	JobType   string
 	Diff      bool
 	Branch    string
 	Verbosity int // -1 = not given
@@ -123,8 +125,18 @@ func (c *Client) PlanLaunch(ctx context.Context, r *Resource, ref string, o Laun
 	if len(o.ExtraVars) > 0 {
 		body["extra_vars"] = o.ExtraVars
 	}
-	if o.Check {
-		body["job_type"] = "check"
+	// What the job will be, asked for or not: the template may default to check.
+	defaultType, _ := Lookup(info, "defaults.job_type").(string)
+	if defaultType == "" {
+		defaultType, _ = tmpl["job_type"].(string)
+	}
+	jobType := defaultType
+	if o.JobType != "" {
+		jobType = o.JobType
+		// Asking for what the template does anyway needs no prompt.
+		if o.JobType != defaultType || info["ask_job_type_on_launch"] == true {
+			body["job_type"] = o.JobType
+		}
 	}
 	if o.Diff {
 		body["diff_mode"] = true
@@ -210,6 +222,11 @@ func (c *Client) PlanLaunch(ctx context.Context, r *Resource, ref string, o Laun
 		Before: map[string]any{"defaults": Mask(info["defaults"])},
 		result: func(res Object) map[string]any {
 			out := map[string]any{"job_id": ID(res), "status": res["status"], "type": res["type"]}
+			if t, _ := res["job_type"].(string); t != "" {
+				out["job_type"] = t
+			} else if jobType != "" {
+				out["job_type"] = jobType
+			}
 			if ign, ok := res["ignored_fields"].(map[string]any); ok && len(ign) > 0 {
 				out["ignored_fields"] = Mask(ign)
 			}
@@ -230,6 +247,16 @@ func (c *Client) PlanLaunch(ctx context.Context, r *Resource, ref string, o Laun
 			}
 			return nil
 		},
+	}
+	if jobType == "check" {
+		why := "asked for"
+		if o.JobType == "" {
+			why = "the template's default"
+		}
+		step.Impact = "CHECK RUN (" + why + "): the hosts are not changed"
+		if o.JobType == "" && info["ask_job_type_on_launch"] == true {
+			step.Impact += "; use --job-type run to make changes"
+		}
 	}
 	return &Plan{Command: "launch " + r.Singular, Tier: "operator", Steps: []*Step{step}}, nil
 }
@@ -274,6 +301,9 @@ func (c *Client) PlanRelaunch(ctx context.Context, id int, hosts string) (*Plan,
 			}
 			return nil
 		},
+	}
+	if j.Obj["job_type"] == "check" { // a relaunch keeps the job type
+		step.Impact = "CHECK RUN (as the job being relaunched): the hosts are not changed"
 	}
 	tier := "operator"
 	if j.Type == "ad_hoc_command" { // an arbitrary command: the same tier as running one

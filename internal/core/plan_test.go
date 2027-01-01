@@ -133,7 +133,7 @@ func TestLaunchPlanAndApply(t *testing.T) {
 	if _, err := c.PlanLaunch(ctx, jt, "Patch", LaunchOptions{Limit: "web1", Verbosity: -1}); !errors.Is(err, ErrUsage) || !strings.Contains(err.Error(), "release") {
 		t.Fatalf("a required survey variable must be asked for: %v", err)
 	}
-	p, err := c.PlanLaunch(ctx, jt, "Patch", LaunchOptions{Limit: "web1", Check: false, ExtraVars: map[string]any{"release": "1.2", "db_password": "hunter2"}, Verbosity: -1})
+	p, err := c.PlanLaunch(ctx, jt, "Patch", LaunchOptions{Limit: "web1", ExtraVars: map[string]any{"release": "1.2", "db_password": "hunter2"}, Verbosity: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
