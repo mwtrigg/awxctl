@@ -6,9 +6,14 @@ incompatibly only with a new major version. The release notes are taken from thi
 
 ## [Unreleased]
 
+## [2.1.0] - 2027-01-01
+
+Behavior change: on a job template that defaults to check mode and prompts for the job type, `--check=false` (over
+MCP, `check: false`) now starts a real run.
+
 - Fixed: `launch --check=false` was the same as not giving it, so a template that defaults to check mode ran a check. It now asks for a real run, and is refused if the template does not prompt for the job type.
-- `launch --job-type run|check`.
-- A launch or relaunch that will be a check run says `CHECK RUN`, in the dry run and in the result, and the result names the `job_type`.
+- `launch --job-type run|check`; an empty value is refused.
+- A launch or relaunch that will be a check run says `CHECK RUN` (Ansible check mode; tasks set to `check_mode: false` still make changes), in the dry run and in the result, and the result names the `job_type`.
 
 - Internal: the config file handling, output formatting, signature check and `upgrade` now come from the shared module [ctlkit](https://github.com/mwtrigg/ctlkit) v0.2.0 instead of copies here. Visible differences: a table shows a list of plain values as `a,b,c`, and a URL from the environment that differs from the context's only by the host's capitalization or an explicit default port counts as the same.
 
